@@ -2,6 +2,8 @@
 
 A modular, scalable Django-based travel listing platform with REST APIs, Swagger documentation, MySQL database integration, and Docker support. This project is built following industry-standard practices for maintainable backend development and scalable web applications.
 
+This version adds asynchronous email notifications for booking confirmations using Celery and RabbitMQ.
+
 ---
 
 ## Table of Contents
@@ -15,6 +17,7 @@ A modular, scalable Django-based travel listing platform with REST APIs, Swagger
 - [Running the Project](#running-the-project)
 - [API Documentation](#api-documentation)
 - [Payment Integration](#payment-integration)
+- [Testing the Email Notification](#testing-the-email-notification)
 - [Data Seeding](#data-seeding)
 - [Docker Setup](#docker-setup)
 - [Future Enhancements](#future-enhancements)
@@ -40,6 +43,7 @@ This setup ensures scalability, maintainability, and readiness for production.
 ## Features
 
 - RESTful APIs for listings, bookings, and reviews.
+- Asynchronous email notifications for booking confirmations.
 - Nested serializers with computed fields (e.g., average rating).
 - Management command for realistic database seeding.
 - Environment-driven configuration using `.env` and `django-environ`.
@@ -64,8 +68,8 @@ This setup ensures scalability, maintainability, and readiness for production.
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/DonG4667/alx_travel_app_0x02.git
-   cd alx_travel_app_0x02
+   git clone https://github.com/DonG4667/alx_travel_app_0x03.git
+   cd alx_travel_app_0x03
    ```
 
 2. **Create a virtual environment:**
@@ -124,18 +128,24 @@ This setup ensures scalability, maintainability, and readiness for production.
 
 ## Running the Project
 
-1. **Start Django server:**
+1. **Start RabbitMQ Server:**
+   Make sure you have RabbitMQ installed and running. You can use Docker to run RabbitMQ:
+    ```bash
+    docker run -d --hostname my-rabbit --name some-rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+    ```
+
+2. **Start Django server:**
 
    ```bash
    python manage.py runserver
    ```
-2. **Start Celery Worker:**
+3. **Start Celery Worker:**
     In a new terminal, activate the virtual environment and run:
    ```bash
     celery -A alx_travel_app worker -l info
    ```
 
-3. Access the app at:
+4. Access the app at:
 
    ```web
    http://127.0.0.1:8000/
@@ -186,6 +196,17 @@ For the email sending to work, you need to configure the email backend in your `
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 ```
 For production, you should use a proper email service like SendGrid or Amazon SES.
+
+---
+
+## Testing the Email Notification
+
+To test the asynchronous email notification:
+
+1.  Make sure your Celery worker is running in a separate terminal.
+2.  Create a new booking by sending a `POST` request to the `/api/bookings/` endpoint.
+3.  Check the output of the Celery worker terminal. You should see a log message indicating that the `send_booking_confirmation_email` task was received and executed.
+4.  Check the output of the Django development server terminal. You should see the content of the email printed to the console, because we configured the `console.EmailBackend`.
 
 ---
 

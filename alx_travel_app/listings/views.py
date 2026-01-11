@@ -1,20 +1,3 @@
-from rest_framework import viewsets
-from .models import Listing, Booking
-from .serializers import ListingSerializer, BookingSerializer
-
-class ListingViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows listings to be viewed or edited.
-    """
-    queryset = Listing.objects.all()
-    serializer_class = ListingSerializer
-
-class BookingViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows bookings to be viewed or edited.
-    """
-    queryset = Booking.objects.all()
-    serializer_class = BookingSerializer
 import os
 import requests
 import uuid
@@ -25,7 +8,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from .models import Listing, Booking, Payment
 from .serializers import ListingSerializer, BookingSerializer, PaymentSerializer
-from .tasks import send_payment_confirmation_email
+from .tasks import send_booking_confirmation_email
 
 # Get an instance of a logger
 logger = logging.getLogger(__name__)
@@ -43,6 +26,10 @@ class BookingViewSet(viewsets.ModelViewSet):
     """
     queryset = Booking.objects.all()
     serializer_class = BookingSerializer
+
+    def perform_create(self, serializer):
+        booking = serializer.save()
+        send_booking_confirmation_email.delay(booking.id, booking.guest.email)
 
 class InitiatePaymentView(APIView):
     def post(self, request, *args, **kwargs):
@@ -110,7 +97,7 @@ class VerifyPaymentView(APIView):
                 payment.save()
 
                 # Send confirmation email
-                send_payment_confirmation_email.delay(payment.booking.guest.email, payment.booking.id)
+                # send_payment_confirmation_email.delay(payment.booking.guest.email, payment.booking.id)
 
                 return Response({'message': 'Payment verified successfully'})
             else:
